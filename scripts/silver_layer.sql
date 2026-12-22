@@ -117,15 +117,16 @@ BEGIN
     )
     select cst_id, cst_key, TRIM(cst_firstname) as cst_firstname, TRIM(cst_lastname) as cst_lastname,
 
+    CASE WHEN UPPER(TRIM(cst_marital_status)) = 'M' THEN 'Married'
+    WHEN UPPER(TRIM(cst_marital_status)) = 'S' THEN 'Single'
+    ELSE 'n/a'
+    END as cst_marital_status,
+
     CASE WHEN UPPER(TRIM(cst_gndr)) = 'M' THEN 'Male'
     WHEN UPPER(TRIM(cst_gndr)) = 'F' THEN 'Female'
     ELSE 'n/a'
     END as cst_gndr,
-
-    CASE WHEN UPPER(TRIM(cst_marital_status)) = 'M' THEN 'Married'
-    WHEN UPPER(TRIM(cst_marital_status)) = 'S' THEN 'Single'
-    ELSE 'n/a'
-    END as cst_material_status, cst_create_date
+     cst_create_date
 
 
     from (

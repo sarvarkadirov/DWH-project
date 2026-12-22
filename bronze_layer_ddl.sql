@@ -1,3 +1,6 @@
+
+
+
 CREATE OR REPLACE PROCEDURE bronze.load_bronze()
 
 

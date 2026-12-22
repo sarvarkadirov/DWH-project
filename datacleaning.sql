@@ -1,3 +1,5 @@
+SELECT * FROM bronze.crm_cst_info
+
 select prd_id, count(*) from bronze.crm_prd_info
 GROUP BY prd_id
 HAVING count(*) > 1
@@ -115,5 +117,57 @@ FROM pg_tables
 WHERE schemaname NOT IN ('pg_catalog', 'information_schema')
 ORDER BY schemaname, tablename;
 
+----gold layer
+SELECT 
+CASE WHEN ci.cst_gndr != 'n/a' THEN ci.cst_gndr
+     ELSE COALESCE(ca.gen, 'n/a')
+END AS new_gen,
+ca.gen
+FROM silver.crm_cst_info as ci
+LEFT JOIN silver.erp_cust_az12 ca 
+    ON ci.cst_key = ca.cid
+LEFT JOIN silver.erp_loc_a101 la
+    ON ci.cst_key = la.cid
 
 
+----gold layer product dim table
+
+select
+ROW_NUMBER() OVER (ORDER BY prd_start_date, prd_key) as product_key,
+prd_id product_id,
+prd_key product_number,
+category_id,
+prd_nm product_name,
+prd_cost cost,
+prd_line product_line    ,
+prd_start_date,
+pc.cat,
+pc.subcat,
+pc.maintenance,
+prd_end_date
+from silver.crm_prd_info as pn
+LEFT JOIN silver.erp_px_cat_g1v2 pc
+     ON pn.category_id = pc.id
+where prd_end_date IS NULL --- filter out historical costs
+
+----gold layer fact table sale
+select
+    sls_ord_num order_number,
+    pr.product_key,
+    cu.customer_key,
+    sls_ord_dt order_date,
+    sls_ship_dt shipping_date,
+    sls_due_dt due_date,
+    sls_sales sales_amount,
+    sls_quantity as quantity,
+    sls_price as price
+from silver.crm_sales_details AS sd
+LEFT JOIN gold.dim_products pr
+     ON sd.sls_prd_key = pr.product_number
+LEFT JOIN gold.dim_customers as cu  
+     ON sd.sls_cust_id = cu.customer_id
+
+
+
+
+select * from gold.sales_fact
